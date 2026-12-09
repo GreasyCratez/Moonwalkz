@@ -1,0 +1,46 @@
+{
+  "name": "Moonwalkz",
+  "manufacturer": "GreasyCratez",
+  "version": "0.2.0",
+  "format": "vst2",
+  "kind": "effect",
+  "uid": "Mnwz",
+  "numInputs": 2,
+  "numOutputs": 2,
+  "category": "Effect",
+  "shortName": "MOONWALKZ",
+  "knobs": [
+    {
+      "parameter": 1,
+      "label": "Time"
+    },
+    {
+      "parameter": 2,
+      "label": "Feedback"
+    },
+    {
+      "parameter": 3,
+      "label": "Mix"
+    }
+  ],
+  "shiftKnobs": [
+    {
+      "parameter": 4,
+      "label": "Multiply"
+    },
+    {
+      "parameter": 5,
+      "label": "Dimens"
+    },
+    {
+      "parameter": 6,
+      "label": "Dynamics"
+    }
+  ],
+  "file32": "VST/moonwalkz-arm32.so",
+  "file64": "VST/moonwalkz-arm64.so",
+  "description": "A six-tap series delay network with dual dynamic flangers, sixteen modulation sections (FM and pitch intervals) and a dual barberpole phaser, in the style of the Polymoon pedal. Every control sits on the pedal's own MIDI CC values.",
+  "author": "GreasyCratez",
+  "url": "",
+  "license": "MIT"
+}

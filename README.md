@@ -1,0 +1,59 @@
+# Moonwalkz
+
+A six-tap series delay with a dynamic flanger and a dual barberpole phaser, for Akai MPC standalone, by GreasyCratez.
+An effect: it also runs on the MPC Sample as Knob FX. Original code, a recreation in spirit of a well-known multi-tap pedal; no maker name or logo is used.
+
+## Controls
+
+PEDAL and ALT are one screen: the pedal on the left, its ALT layer (hold ALT on the real pedal) laid open on a darker panel on the right, each alt knob where its twin stands on the face.
+Pedal: Time (tap or knob), Feedback, Mix, Multiply (1..6 taps), Dimension, Dynamics, Tap, Engage (bypass), Half Speed, Phaser (Sync phase / Slow / Sync + slow / Off).
+ALT panel: Early Mod, Fb Filter, Delay Level, Late Mod, Flanger Mode, Flanger Speed, Dotted 8th, Flanger Fb.
+GLOBAL tab: Level, Kill Dry, Trails (repeats ring out in bypass), Sync MPC (follow MPC tempo), Glide, and the table of the 16 modulation sections.
+BENT tab: Wander, Bit Rot, Starve, Leak, Hum, Shred, Word, Bend (BENT GC-54).
+
+Q-Link columns: the PEDAL key gives (Time, Multiply, Half Speed, Tap), (Feedback, Dimension), (Mix, Dynamics, Phaser, Engage); the ALT key gives (Early Mod, Late Mod, Dotted 8th), (Fb Filter, Flanger Mode), (Delay Level, Flanger Speed, Flanger Fb); GLOBAL gives (Level, Kill Dry, Trails), (Sync MPC, Glide).
+
+## Knob FX (MPC Sample)
+
+Knobs: Time, Feedback, Mix. Shift knobs: Multiply, Dimens, Dynamics. Level and BENT are not mappable. Init (program 0) is the pedal's first preset, toe up: Time 760 ms, Feedback 80 %, Mix 90 %, Multiply 1 tap, Dimension 0, Dynamics off, so it plays with only the six knobs; the other parameters keep their defaults (Trails and Glide on, Engage on).
+
+## Programs
+
+18: Init, Six Taps, Slow Orbit, Moon Dust, FM Shimmer, Fifths Up, Octave Fall, Tremolo Tail, Barberpole Wash, Flanger Swell, Moon Lfo, Dotted Bounce, Half Speed Haze, Smear, and four Bent programs.
+
+## CPU and memory
+
+Measured offline on a PC: everything on (six taps, pitch pairs, flanger, phaser) 0.55-0.58 % of one core; Init about 0.21 %; host_sim average 0.37 % of a 128-frame block. About 6.5 MB of memory per instance. The MPC's ARM core will be several times slower: not measured there.
+
+## Not implemented
+
+Expression morphing, factory presets beyond the 18 programs, MIDI. Pitch intervals and the 16 modulation sections follow the manual's tables by our reading; nothing was compared against a real pedal.
+
+## Status
+
+0.2.0 (2026-12-09): skin only, same sound and parameters as 0.1.0. The ALT layer moved onto the front beside the pedal; Level, Sync MPC, Kill Dry, Trails and Glide moved to a GLOBAL tab. Built and tested offline (host_sim 20/20, desktop build); 0.2.0 installed on the Key 61 2026-12-09 (MPC app not restarted yet); not seen or heard on hardware.
+
+## Requirements
+
+MPC OS 3.10.1 or later, with External plugins enabled (Preferences > Enhancements (Beta) > Enable
+Enhancements and External Plugin Support). It also runs on the MPC Sample as Knob FX (firmware 1.4.0 or
+later; MIDI Config > Dev Enhancements (Beta) > Custom Plug-In Support; install through the microSD card in
+SD Card Access mode).
+
+## Contact
+
+Found a bug? Open an issue here with the plugin version, your MPC model and MPC OS version.
+Anything else: [support@greasy.wtf](mailto:support@greasy.wtf). New releases and announcements:
+[Discord](https://greasy.wtf/discord). Made something with it? We love being tagged:
+[X @GreasyCratez](https://x.com/GreasyCratez) · [Instagram @greasy.wtf](https://instagram.com/greasy.wtf),
+or post it in #show-and-tell on [Discord](https://greasy.wtf/discord).
+All GreasyCratez plugins: [greasy.wtf/cratez](https://greasy.wtf/cratez).
+
+## Licence
+
+MIT licence. Copyright (c) 2026 GreasyCratez. No third-party DSP code; Jura, Barlow Semi Condensed and Sedgwick Ave (OFL)
+are used for the skin art (licences in tools/fonts).
+
+## Changes
+
+* **0.2.0** (2026-12-09): First release: pedal face with its ALT layer beside it, GLOBAL page, MPC tempo sync, BENT page, 18 programs.

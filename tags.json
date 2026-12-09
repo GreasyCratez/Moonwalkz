@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "moonwalkz",
+  "kind": "effect",
+  "style": "delay",
+  "family": "Delay",
+  "tags": ["multi-tap", "flanger", "phaser", "pitch-shifter", "fm", "tempo-sync", "pedal-style", "circuit-bent"],
+  "clap": [
+    "audio-effect",
+    "delay",
+    "flanger",
+    "phaser",
+    "stereo"
+  ],
+  "vst3": "Fx|Delay"
+}
