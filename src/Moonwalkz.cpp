@@ -17,6 +17,7 @@
 // the pedal's CC values; docs/CC-MAP.md shows how to drive the real pedal from an MPC MIDI track.
 
 #include "mpc_plugin.h"
+#include "gc_preset_report.h"   // the MPC's knobs follow a preset pick
 #include "moonwalkz_engine.h"
 #include "moonwalkz_map.h"
 #include "moonwalkz_params.h"
@@ -200,7 +201,7 @@ private:
         i.name = "Moonwalkz";
         i.vendor = "GreasyCratez";
         i.uniqueId = MPC_FOURCC('M', 'n', 'w', 'z');   // == "uid" in plugin.json
-        i.version = 1000;
+        i.version = 2020;
         i.isInstrument = false;
         i.numInputs = 2;
         i.numOutputs = 2;
@@ -238,4 +239,4 @@ private:
     std::atomic<bool> resetPending_{ true };
 };
 
-MPC_PLUGIN_ENTRY(Moonwalkz)
+GC_PLUGIN_ENTRY(Moonwalkz)

@@ -31,6 +31,8 @@ Expression morphing, factory presets beyond the 18 programs, MIDI. Pitch interva
 
 ## Status
 
+0.2.2 (2026-12-12): preset-pick fix only (the knobs follow a preset picked in the PRESET menu); built and tested offline, not yet tried on an MPC.
+
 0.2.1 (2026-12-10): skin only: the status LEDs glow when on and stay dark when off, so a footswitch's state reads at a glance (`tools/led_glow.py`). Built and tested offline 2026-12-10 (validator 0 errors / 0 warnings, host_sim PASS, Q-Links unchanged), released on GitHub 2026-12-10; tested on the MPC Key 61 (MPC OS 3.10.1.12) on 2026-12-10.
 
 0.2.0 (2026-12-09): skin only, same sound and parameters as 0.1.0. The ALT layer moved onto the front beside the pedal; Level, Sync MPC, Kill Dry, Trails and Glide moved to a GLOBAL tab. Built and tested offline (host_sim 20/20, desktop build); 0.2.0 installed on the Key 61 2026-12-09 (MPC app not restarted then).
@@ -58,6 +60,7 @@ are used for the skin art (licences in tools/fonts).
 
 ## Changes
 
+* **0.2.2** (2026-12-12): picking a preset in the MPC's PRESET menu now moves the knobs on the screen to the preset's values. Before, the sound changed but the knobs kept showing the old settings. Sound and parameters unchanged.
 * **0.2.1** (2026-12-10): The status LED now glows when the pedal is on and stays dark when it is off, so the
   footswitch's state reads at a glance on the MPC screen. Skin only: sound, parameters and Q-Links unchanged.
 * **0.2.0** (2026-12-09): First release: pedal face with its ALT layer beside it, GLOBAL page, MPC tempo sync, BENT page, 18 programs.
