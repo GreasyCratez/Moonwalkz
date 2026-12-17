@@ -31,6 +31,10 @@ Expression morphing, factory presets beyond the 18 programs, MIDI. Pitch interva
 
 ## Status
 
+0.3.1 (2026-12-16): bypass is transparent: with Engage off the dry no longer goes through Level (-1.4 dB at defaults); the trails keep Level. Tested on the MPC Key 61 (MPC OS 3.11.0.12) on 2026-12-17.
+
+0.3.0 (2026-12-14): skin only, same sound, parameters and Q-Link order as 0.2.2. The pedal, its ALT panel and the GLOBAL box are now a 3D scene (the house route of Howlz / Junkz): real knurled knobs, chrome footswitches and joiner plates on a warm wooden table, with the Greasy.wtf mark on the face. Built and tested offline, not yet seen on an MPC.
+
 0.2.2 (2026-12-12): preset-pick fix only (the knobs follow a preset picked in the PRESET menu); built and tested offline, not yet tried on an MPC.
 
 0.2.1 (2026-12-10): skin only: the status LEDs glow when on and stay dark when off, so a footswitch's state reads at a glance (`tools/led_glow.py`). Built and tested offline 2026-12-10 (validator 0 errors / 0 warnings, host_sim PASS, Q-Links unchanged), released on GitHub 2026-12-10; tested on the MPC Key 61 (MPC OS 3.10.1.12) on 2026-12-10.
@@ -60,6 +64,8 @@ are used for the skin art (licences in tools/fonts).
 
 ## Changes
 
+* **0.3.1** (2026-12-16): bypass is transparent: with Engage off the dry signal no longer goes through Level; the trails keep Level.
+* **0.3.0** (2026-12-14): a new 3D skin for the PEDAL, ALT and GLOBAL tabs (rendered pedal and ALT panel on a wooden table, Greasy.wtf mark). Sound, parameters and Q-Links unchanged.
 * **0.2.2** (2026-12-12): picking a preset in the MPC's PRESET menu now moves the knobs on the screen to the preset's values. Before, the sound changed but the knobs kept showing the old settings. Sound and parameters unchanged.
 * **0.2.1** (2026-12-10): The status LED now glows when the pedal is on and stays dark when it is off, so the
   footswitch's state reads at a glance on the MPC screen. Skin only: sound, parameters and Q-Links unchanged.

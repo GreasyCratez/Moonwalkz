@@ -45,6 +45,51 @@ from gen_ui import (Obj, obj, dump_json, entry, component_definition, action, kn
                     button_data, knob_overlay_data, menu_overlay_data, overlay_component)
 import bent_board  # noqa: E402  the BENT page, shared look across the GreasyCratez family
 import bent_spec   # noqa: E402
+import gc_mark     # noqa: E402  the Greasy.wtf mark
+
+# The pedal, its ALT panel and the GLOBAL box are a rendered 3D scene (tools/render_pedal.py, results in tools/chassis/:
+# plates pedal.png, pedal_alt.png, global.png and anchors.json). The flat page coordinates used below are mapped onto the
+# plate by the homography of the box tops; knobs and footswitches use their own rendered anchors.
+CHASSIS = os.path.join(HERE, "chassis")
+with open(os.path.join(CHASSIS, "anchors.json"), encoding="utf-8") as _f:
+    ANCH = json.load(_f)
+
+
+def _homography(corners):
+    src = [(0, 0), (1280, 0), (0, 628), (1280, 628)]
+    a, b = [], []
+    for (x, y), (u, v) in zip(src, corners):
+        a.append([x, y, 1, 0, 0, 0, -u * x, -u * y])
+        a.append([0, 0, 0, x, y, 1, -v * x, -v * y])
+        b.extend([u, v])
+    h = np.linalg.solve(np.array(a, float), np.array(b, float))
+    return np.append(h, 1.0).reshape(3, 3)
+
+
+HOM = {k: _homography(ANCH[k]["corners"]) for k in ("pedal", "global")}
+
+
+def S(plane, u, v):
+    """Flat page px -> plate px, for a point on the top of a box."""
+    p = HOM[plane] @ np.array([u, v, 1.0])
+    return float(p[0] / p[2]), float(p[1] / p[2])
+
+
+def plate_box(plane, x, y, w, h):
+    """Top left (plate px) of a w x h image whose centre stands where flat (x + w/2, y + h/2) lands on the plate."""
+    sx, sy = S(plane, x + w / 2.0, y + h / 2.0)
+    return int(round(sx - w / 2.0)), int(round(sy - h / 2.0))
+
+
+def _cap_px(part):
+    a = ANCH["pedal"]["parts"][part]
+    return 2.0 * math.hypot(a["ex"][0] - a["c"][0], a["ex"][1] - a["c"][1])
+
+
+# the two knob sizes on screen: large (TIME, MIX and their ALT twins) and small
+KNOB_BIG = int(round(sum(_cap_px(k) for k in ("face0", "face2", "alt0", "alt2")) / 4.0))
+KNOB_SMALL = int(round(sum(_cap_px(k) for k in ("face1", "face3", "face4", "face5", "alt1", "alt3", "alt4", "alt5")) / 8.0))
+STOMP_S = 80
 
 FONT_LABEL = os.path.join(HERE, "fonts", "BarlowSemiCondensed-Medium.ttf")   # OFL (Barlow): the thin condensed print
 FONT_SEMI = os.path.join(HERE, "fonts", "BarlowSemiCondensed-SemiBold.ttf")  # OFL (Barlow)
@@ -113,7 +158,7 @@ G_DIV = 800                          # the line between the print and the contro
 G_COL = (918, 1136)                  # the two control columns: OUTPUT, TEMPO
 G_KNOB_Y = 136
 G_KEY_Y = (106, 276, 386)            # lamp keys: level with the knob, then the two rows under it
-KEY_W, KEY_H = 200, 74
+KEY_W, KEY_H = 176, 74
 
 
 def font(path, size):
@@ -502,7 +547,7 @@ def lamp_key(w, h, text, on, note=None):
     d = ImageDraw.Draw(big)
     tracked(d, ((ox + ls + 4) * PS, ls * PS / 2), text, font(FONT_LABEL, 20 * PS), rgba(PRINT), track=1.2 * PS, anchor="lm")
     if note:
-        tracked(d, (w * PS / 2, (ls + 14) * PS), note, font(FONT_LABEL, 15 * PS), rgba(PRINT_SOFT), track=0.5 * PS)
+        tracked(d, (w * PS / 2, (ls + 14) * PS), note, font(FONT_LABEL, 13 * PS), rgba(PRINT_SOFT), track=0.3 * PS)
     im.alpha_composite(down(big, w, h))
     return im
 
@@ -730,26 +775,17 @@ def pixels(p, name, x, y, px=2.0, fill=PRINT):
 
 
 def crate_mark(p, cx, cy, fill=PRINT):
-    """Our mark where the maker's logo sits: the pixel crate and 'greasycratez' in the face's thin letter."""
-    f_size = 26
-    fnt = jura(f_size * PS, 700)
-    tw = sum(p.d.textlength(ch, font=fnt) for ch in "greasycratez") / PS + 1.0 * 11
-    total = 26 + 9 + tw
-    x0 = cx - total / 2
-    pixels(p, "crate", x0, cy - 13, 2.4, fill)
-    tracked(p.d, ((x0 + 34) * PS, cy * PS), "greasycratez", fnt, rgba(fill), 1.0 * PS, "lm")
+    """Our mark where the maker's logo sits: the Greasy.wtf mark (tools/gc_mark.py), printed flat in one colour."""
+    w = 130
+    m = gc_mark.mask(w * PS)
+    p.paste_mask(m, (cx - w / 2.0, cy - m.height / PS / 2.0), fill)
 
 
 # ------------------------------------------------------------------------------------------------------------------
 
 def stomp_labelled(text, pressed):
-    """The footswitch with its printed name under it, in one image (so one Q-Link frame fits round both evenly)."""
-    im = Image.new("RGBA", (FS + 8, FS + STOMP_LBL), (255, 255, 255, 0))
-    im.alpha_composite(stomp(FS, pressed), (4, 0))
-    big = Image.new("RGBA", ((FS + 8) * PS, STOMP_LBL * PS), (255, 255, 255, 0))
-    tracked(ImageDraw.Draw(big), ((FS + 8) * PS / 2, 22 * PS), text, font(FONT_LABEL, 15.5 * PS), rgba(INK), 0.9 * PS)
-    im.alpha_composite(down(big, FS + 8, STOMP_LBL), (0, FS))
-    return im
+    """The footswitch is a 3D part of the plate, its name is in the print: the touch area is a clear picture."""
+    return Image.new("RGBA", (STOMP_S + 8, STOMP_S + STOMP_LBL), (255, 255, 255, 0))
 
 
 def alt_key(w, h, text, on, note):
@@ -772,7 +808,7 @@ def ph_segment(w, h, text, on):
     d = ImageDraw.Draw(im)
     if on:
         d.rounded_rectangle([1 * PS, 1 * PS, (w - 1) * PS, (h - 1) * PS], radius=3 * PS, fill=rgba(INK))
-    tracked(d, (w * PS / 2, h * PS / 2), text, font(FONT_LABEL, 9.5 * PS), rgba((236, 232, 226) if on else INK), track=0.3 * PS)
+    tracked(d, (w * PS / 2, h * PS / 2), text, font(FONT_LABEL, 8.6 * PS), rgba((236, 232, 226) if on else INK), track=0.2 * PS)
     return down(im, w, h)
 
 
@@ -789,12 +825,12 @@ def ph_display(w, h, mode):
     """Two tiny LEDs with their legends, as on the pedal: SYNC PHASE (white / amber), SLOW (red). value 0 off, 1 slow, 2 both, 3 sync."""
     sync_on, slow_on = mode in (2, 3), mode in (1, 2)
     im = Image.new("RGBA", (w, h), (255, 255, 255, 0))
-    ls = 22
+    ls = 20
     rows = ((h // 4, sync_on, "SYNC PHASE", False), (3 * h // 4, slow_on, "SLOW", True))
     big = Image.new("RGBA", (w * PS, h * PS), (255, 255, 255, 0))
     for cy, on, text, red in rows:
         im.alpha_composite((red_led if red else lamp)(ls, on, 10.5), (0, cy - ls // 2))
-        tracked(ImageDraw.Draw(big), (25 * PS, cy * PS), text, font(FONT_LABEL, 13.5 * PS), rgba(INK), track=0.5 * PS, anchor="lm")
+        tracked(ImageDraw.Draw(big), (22 * PS, cy * PS), text, font(FONT_LABEL, 12.0 * PS), rgba(INK), track=0.5 * PS, anchor="lm")
     im.alpha_composite(down(big, w, h))
     return im
 
@@ -976,7 +1012,7 @@ def face_print(p, alt):
     draw_word(p, mx, 411, 34, "WALKZ", {}, 4.2, 11, ink)
     # the orbit art and our mark
     orbit_art(p, mx, 484, ink)
-    crate_mark(p, mx, 556, ink)
+    crate_mark(p, mx, 568, ink)
     # the lamps' legends
     p.text((LAMP_L - 36, LAMP_Y - 8), "ALT", 13.5, ink, track=0.8, anchor="rm")
     p.text((LAMP_L - 36, LAMP_Y + 8), "(HOLD)", 13.5, ink, track=0.8, anchor="rm")
@@ -1050,45 +1086,33 @@ def desk():
     return to_img(np.array(DESK_HI, np.float32) * (1 - v) + np.array(DESK_LO, np.float32) * v).convert("RGBA")
 
 
-def bake_knobs(im, widgets):
-    knobs = {}
+def bake_slots(im, widgets):
+    """The windows live values sit in (recessed displays let into the coat); the knobs themselves are in the plate."""
     slot = value_slot(VAL_W, VAL_H)
     for wd in widgets:
         if wd["kind"] == "knob":
-            cap = wd["size"]
-            if cap not in knobs:
-                knobs[cap] = black_knob(cap)
-            kim, side = knobs[cap]
-            im.alpha_composite(kim, (wd["cx"] - side // 2, wd["cy"] - side // 2))
             im.alpha_composite(slot, (wd["cx"] - VAL_W // 2, wd["cy"] + wd["size"] // 2 + wd["pill"]))
 
 
+def plate(name):
+    if os.environ.get("MOONWALKZ_DRAFT"):            # look at the draft renders while iterating on the art
+        name = name.replace(".png", "_draft.png")
+    return Image.open(os.path.join(CHASSIS, name)).convert("RGBA")
+
+
 def draw_page(alt):
-    """PEDAL / ALT: the face and the ALT panel (alt: the ALT tab, its spine and the face's ALT lamp lit)."""
-    im = desk()
-    place_box(im, matte_box(B2W, B2H, 12, seed=23, base=FAR_BASE, grain=2.6, bevel=5.0), B2X, B2Y, shadow=(4, 7, 7, 170))
-    place_box(im, matte_box(FW, FH, 12, seed=4, base=FACE_BASE, grain=3.2, bevel=5.0), FX, FY)
-    br = bracket(52, 30)
-    for y in (96, 540):
-        im.alpha_composite(br, (FX + FW - 18, y - 14))
-    p = Print(W, HT)
-    face_print(p, alt)
-    far_print(p, alt)
-    im.alpha_composite(p.flat())
-    bake_knobs(im, pedal_widgets())
-    im.alpha_composite(lamp(66, alt, lens_d=25.0), (LAMP_L - 33, LAMP_Y - 33))
+    """PEDAL / ALT: the rendered plate (alt: the ALT tab, its spine and the face's ALT lamp lit) with the value windows."""
+    im = plate("pedal_alt.png" if alt else "pedal.png")
+    bake_slots(im, pedal_widgets())
+    lx, ly = S("pedal", LAMP_L, LAMP_Y)
+    im.alpha_composite(lamp(66, alt, lens_d=25.0), (int(round(lx)) - 33, int(round(ly)) - 33))
     return im
 
 
 def draw_global():
-    im = desk()
-    place_box(im, matte_box(GW, GH, 12, seed=23, base=BOX2, grain=2.4, bevel=5.0), GX, GY, shadow=(4, 7, 7, 170))
-    p = Print(W, HT)
-    global_print(p)
-    im.alpha_composite(p.flat())
-    bake_knobs(im, global_widgets())
+    im = plate("global.png")
+    bake_slots(im, global_widgets())
     return im
-
 
 
 # ------------------------------------------------------------------------------------------------------------------
@@ -1101,38 +1125,52 @@ def knob_w(size, pw=VAL_W):
 FACE_PARAMS = ("Time", "Feedback", "Mix", "Multiply", "Dimension", "Dynamics")
 ALT_PARAMS = ("Early Mod", "Fb Filter", "Delay Level", "Late Mod", "Flanger Mode", "Flanger Speed")
 PH_SEG = ((0, "OFF"), (1, "SLOW"), (3, "SYNC"), (2, "BOTH"))      # (parameter value, caption), left to right
-PH_DISP = (476, 392, 100, 46)
+PH_K = 0.88                                                  # the phaser display and legends are drawn at this scale
+PH_DISP = (476, 392, 88, 41)
 
 
-def knob_widgets(boxes, params):
+def knob_widgets(boxes, params, prefix):
     wg = []
     for k, (cx, cy, cap) in enumerate(boxes):
-        pill = NAME_Y[k] + SLOT_GAP - (cy + cap // 2)
-        tp = int(cap * (BODY_K - 1) / 2 + 0.46 * cap / 2 + 3)
-        wg.append(dict(kind="knob", param=params[k], cx=cx, cy=cy, size=cap,
-                       strip="knob_big.png" if cap == 88 else "knob_small.png", pill=pill, pw=VAL_W, vcol=VALUE, tpad=tp))
+        a = ANCH["pedal"]["parts"]["%s%d" % (prefix, k)]
+        big = cap == 88
+        size = KNOB_BIG if big else KNOB_SMALL
+        sx, sy = int(round(a["c"][0])), int(round(a["c"][1]))
+        slot_top = int(round(S("pedal", cx, NAME_Y[k])[1] + SLOT_GAP))
+        tp = int(size * (BODY_K - 1) / 2 + 0.46 * size / 2 + 3)
+        wg.append(dict(kind="knob", param=params[k], cx=sx, cy=sy, size=size, strip="knob_big.png" if big else "knob_small.png",
+                       pill=slot_top - (sy + size // 2), pw=VAL_W, vcol=VALUE, tpad=tp))
     return wg
 
 
 def face_widgets():
-    wg = knob_widgets(face_knob_boxes(), FACE_PARAMS)
+    wg = knob_widgets(face_knob_boxes(), FACE_PARAMS, "face")
     hx, hy, hw, hh = HALF_BOX
+    hx, hy = plate_box("pedal", hx, hy, hw, hh)
     wg.append(dict(kind="pill", param="Half Speed", idx=1, n=1, x=hx, y=hy, w=hw, h=hh, img="half", text="HALF SPEED", row=True))
-    dx_, dy_, dw_, dh_ = PH_DISP
+    dx_, dy_, dw_, dh_ = PH_DISP                       # the phaser display and its four legends move together
+    gx, gy = plate_box("pedal", dx_, dy_, dw_, dh_ + 2 + 16)
+    dx_, dy_ = gx, gy
     wg.append(dict(kind="disp", param="Phaser", x=dx_, y=dy_, w=dw_, h=dh_, strip="ph_disp.png", frames=4))
     for k, (idx, text) in enumerate(PH_SEG):
-        wg.append(dict(kind="legend", param="Phaser", idx=idx, n=4, x=dx_ + k * 25, y=dy_ + dh_ + 2, w=25, h=18, img="ph_%d" % idx, text=text))
-    wg.append(dict(kind="led", param="Engage", cx=LAMP_R, cy=LAMP_Y, size=66, strip="led_amber.png", frames=2))
-    wg.append(dict(kind="stomp", param="Tap", cx=FS_L, cy=FS_Y, size=FS, momentary=True, label=STOMP_TOP[0]))
-    wg.append(dict(kind="stomp", param="Engage", cx=FS_R, cy=FS_Y, size=FS, label=STOMP_TOP[1]))
+        wg.append(dict(kind="legend", param="Phaser", idx=idx, n=4, x=dx_ + k * 22, y=dy_ + dh_ + 2, w=22, h=16, img="ph_%d" % idx, text=text))
+    lx, ly = S("pedal", LAMP_R, LAMP_Y)
+    wg.append(dict(kind="led", param="Engage", cx=int(round(lx)), cy=int(round(ly)), size=66, strip="led_amber.png", frames=2))
+    for param, key, label, mom in (("Tap", "tap", STOMP_TOP[0], True), ("Engage", "bypass", STOMP_TOP[1], False)):
+        c = ANCH["pedal"]["parts"][key]["c"]
+        d = dict(kind="stomp", param=param, cx=int(round(c[0])), cy=int(round(c[1])), size=STOMP_S, label=label)
+        if mom:
+            d["momentary"] = True
+        wg.append(d)
     return wg
 
 
 def alt_widgets():
-    wg = knob_widgets(alt_knob_boxes(), ALT_PARAMS)
+    wg = knob_widgets(alt_knob_boxes(), ALT_PARAMS, "alt")
     for p, cx, text, note in (("Dotted 8th", ALT_KEY_X[0], "DOTTED 8TH", "TIME x 3/4"),
                               ("Flanger Fb", ALT_KEY_X[1], "FL FEEDBACK", "A SHARPER FLANGE")):
-        wg.append(dict(kind="pill", param=p, idx=1, n=1, x=cx - ALT_KEY_W // 2, y=ALT_KEY_Y, w=ALT_KEY_W, h=ALT_KEY_H,
+        kx, ky = plate_box("pedal", cx - ALT_KEY_W // 2, ALT_KEY_Y, ALT_KEY_W, ALT_KEY_H)
+        wg.append(dict(kind="pill", param=p, idx=1, n=1, x=kx, y=ky, w=ALT_KEY_W, h=ALT_KEY_H,
                        img=p.lower().replace(" ", "_"), text=text, note=note, far=True))
     return wg
 
@@ -1142,12 +1180,16 @@ def pedal_widgets():
 
 
 def global_widgets():
-    wg = [dict(kind="knob", param="Level", cx=G_COL[0], cy=G_KNOB_Y, size=CAP2, strip="knob_small.png", pill=53 + SLOT_GAP - CAP2 // 2,
-               pw=VAL_W, vcol=VALUE, tpad=int(CAP2 * (BODY_K - 1) / 2 + 0.46 * CAP2 / 2 + 3), bpad=22)]
+    a = ANCH["global"]["parts"]["level"]
+    sx, sy = int(round(a["c"][0])), int(round(a["c"][1]))
+    slot_top = int(round(S("global", G_COL[0], G_KNOB_Y + 53)[1] + SLOT_GAP))
+    wg = [dict(kind="knob", param="Level", cx=sx, cy=sy, size=KNOB_SMALL, strip="knob_small.png", pill=slot_top - (sy + KNOB_SMALL // 2),
+               pw=VAL_W, vcol=VALUE, tpad=int(KNOB_SMALL * (BODY_K - 1) / 2 + 0.46 * KNOB_SMALL / 2 + 3), bpad=22)]
     keys = (("Kill Dry", 0, 1, "THE DRY SIGNAL IS REMOVED"), ("Trails", 0, 2, "REPEATS RING OUT IN BYPASS"),
             ("Sync MPC", 1, 0, "FOLLOWS THE MPC TEMPO"), ("Glide", 1, 1, "TEMPO CHANGES SLIDE"))
     for p, col, row, note in keys:
-        wg.append(dict(kind="pill", param=p, idx=1, n=1, x=G_COL[col] - KEY_W // 2, y=G_KEY_Y[row], w=KEY_W, h=KEY_H,
+        kx, ky = plate_box("global", G_COL[col] - KEY_W // 2, G_KEY_Y[row], KEY_W, KEY_H)
+        wg.append(dict(kind="pill", param=p, idx=1, n=1, x=kx, y=ky, w=KEY_W, h=KEY_H,
                        img=p.lower().replace(" ", "_"), text=p.upper(), note=note))
     return wg
 
@@ -1426,8 +1468,8 @@ def main():
         assets[name] = im
         im.save(os.path.join(a.out, name), optimize=True)
 
-    save("knob_big.png", pointer_strip(88))
-    save("knob_small.png", pointer_strip(64))
+    save("knob_big.png", pointer_strip(KNOB_BIG))
+    save("knob_small.png", pointer_strip(KNOB_SMALL))
     for wd in face_widgets():
         if wd["kind"] == "stomp":
             nm = "stomp_" + wd["label"].lower().replace(" ", "_")

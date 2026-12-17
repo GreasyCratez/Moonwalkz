@@ -160,7 +160,7 @@ public:
         fl_[1].ph = 0.25f;
         fbDc_x_ = fbDc_y_ = fbLp_ = 0; fbOut_ = 0;
         Lcur_ = 0; started_ = false;
-        engT_ = 0; wetG_ = 0; mixG_ = 1; flOn_ = 0; phMix_ = 0; killT_ = 1; levS_ = 1; fbS_ = 0; dimS_ = 0; dlS_ = 0;
+        engT_ = 0; wetG_ = 0; mixG_ = 1; flOn_ = 0; phMix_ = 0; killT_ = 1; levS_ = 1; levDryS_ = 1; levDryT_ = 1; fbS_ = 0; dimS_ = 0; dlS_ = 0;
         std::memset(pz_, 0, sizeof pz_); std::memset(pfb_, 0, sizeof pfb_);
         phase_ = 0; phWasOn_ = false; clearPending_ = false;
         humPh_ = 0; leakL_ = leakR_ = 0; wanderTgt_ = wanderCur_ = 0; wanderCnt_ = 0;
@@ -246,6 +246,7 @@ private:
         dlT_ = delayLevelAuto(s.delayLevel) ? std::sqrt(1.0f - 0.9f * fb * fb) / std::sqrt((float)nTarget) : delayLevelGain(s.delayLevel);
         levT_ = levelGain(s.level);
         killT_ = s.killDry ? 0.0f : 1.0f;
+        levDryT_ = s.engage ? levT_ : 1.0f;   // bypass is transparent: the dry skips Level when Engage is off
         // feedback filter: dark = a low-pass that closes, bright = a first-order high-frequency lift
         const float tilt = tiltOf(s.fbFilter);
         if (tilt < -0.02f) { fbDark_ = true; const float fc = 14000.0f * std::pow(0.045f, -tilt); fbK_ = 1.0f - std::exp(-2.0f * 3.14159265f * fc / fs_); fbAmt_ = 1.0f; }
@@ -392,6 +393,7 @@ private:
         dimS_ += (dimT_ - dimS_) * kGain_;
         dlS_ += (dlT_ - dlS_) * kGain_;
         levS_ += (levT_ - levS_) * kGain_;
+        levDryS_ += (levDryT_ - levDryS_) * kGain_;
         mixG_ += (killT_ - mixG_) * kGain_;
         flOn_ += (flTarget_ - flOn_) * kGain_;
         phMix_ += (phTarget_ - phMix_) * kGain_;
@@ -542,8 +544,8 @@ private:
         wl = limit(wl * wetG_);
         wr = limit(wr * wetG_);
         const float dry = mixG_;
-        ol = (xl * dry + wl) * levS_;
-        orr = (xr * dry + wr) * levS_;
+        ol = xl * dry * levDryS_ + wl * levS_;
+        orr = xr * dry * levDryS_ + wr * levS_;
     }
 
     static inline float limit(float x)
@@ -570,7 +572,7 @@ private:
     Tri late1_;
     float kSlewFast_ = 0.001f, kSlewGlide_ = 0.0001f, kGain_ = 0.003f, kDc_ = 0.997f;
     float engT_ = 0, engIn_ = 1, wetG_ = 0, mixT_ = 0, mixG_ = 1, killT_ = 1, fbS_ = 0, fbT_ = 0, dimS_ = 0, dimT_ = 0, dlS_ = 0, dlT_ = 1,
-          levS_ = 1, levT_ = 1, flOn_ = 0, flTarget_ = 0, phMix_ = 0, phTarget_ = 0;
+          levS_ = 1, levT_ = 1, levDryS_ = 1, levDryT_ = 1, flOn_ = 0, flTarget_ = 0, phMix_ = 0, phTarget_ = 0;
     float fbDc_x_ = 0, fbDc_y_ = 0, fbLp_ = 0, fbOut_ = 0, fbK_ = 1, fbAmt_ = 1;
     bool fbDark_ = true;
     int flMode_ = 0;
