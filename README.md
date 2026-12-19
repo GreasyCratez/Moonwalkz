@@ -1,5 +1,7 @@
 # Moonwalkz
 
+![Moonwalkz](docs/screenshots/moonwalkz.png)
+
 A six-tap series delay with a dynamic flanger and a dual barberpole phaser, for Akai MPC standalone, by GreasyCratez.
 An effect: it also runs on the MPC Sample as Knob FX. Original code, a recreation in spirit of a well-known multi-tap pedal; no maker name or logo is used.
 
