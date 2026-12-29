@@ -33,6 +33,8 @@ Expression morphing, factory presets beyond the 18 programs, MIDI. Pitch interva
 
 ## Status
 
+0.3.2 (2026-12-28): switching presets quickly is much lighter on the MPC. Sound, parameters and presets unchanged. Tested on the MPC Key 61 (MPC OS 3.11.0.12) on 2026-12-28.
+
 0.3.1 (2026-12-16): bypass is transparent: with Engage off the dry no longer goes through Level (-1.4 dB at defaults); the trails keep Level. Tested on the MPC Key 61 (MPC OS 3.11.0.12) on 2026-12-17.
 
 0.3.0 (2026-12-14): skin only, same sound, parameters and Q-Link order as 0.2.2. The pedal, its ALT panel and the GLOBAL box are now a 3D scene (the house route of Howlz / Junkz): real knurled knobs, chrome footswitches and joiner plates on a warm wooden table, with the Greasy.wtf mark on the face. Built and tested offline, not yet seen on an MPC.
@@ -66,6 +68,7 @@ are used for the skin art (licences in tools/fonts).
 
 ## Changes
 
+* **0.3.2** (2026-12-28): switching presets quickly is much lighter on the MPC. A pick no longer clears the long sound memories in one go, and only the knobs that changed are sent to the screen, once you stop on a preset. The sound, the parameters and the presets are the same. Tested on the MPC Key 61 (MPC OS 3.11.0.12).
 * **0.3.1** (2026-12-16): bypass is transparent: with Engage off the dry signal no longer goes through Level; the trails keep Level.
 * **0.3.0** (2026-12-14): a new 3D skin for the PEDAL, ALT and GLOBAL tabs (rendered pedal and ALT panel on a wooden table, Greasy.wtf mark). Sound, parameters and Q-Links unchanged.
 * **0.2.2** (2026-12-12): picking a preset in the MPC's PRESET menu now moves the knobs on the screen to the preset's values. Before, the sound changed but the knobs kept showing the old settings. Sound and parameters unchanged.

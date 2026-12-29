@@ -28,6 +28,8 @@
 // recomputed every 32 samples; no per-sample transcendentals.
 #pragma once
 
+#include "gc_memory.h"
+
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -152,7 +154,7 @@ public:
 
     void reset()
     {
-        for (auto& b : buf_) std::fill(b.begin(), b.end(), 0.0f);
+        for (auto& b : buf_) b.clear();      // writing starts at 0 again, below
         for (auto& f : fl_) { std::fill(f.line.begin(), f.line.end(), 0.0f); f.w = 0; f.env = 0; f.fbk = 0; f.ph = 0; f.d = 20.0f; }
         w_ = 0;
         for (int k = 0; k < kStages; ++k) { tg_[k] = 0; fg_[k] = 0; lfo_[k] = Tri(); y_[k] = 0; stageOn_[k] = false; }
@@ -174,6 +176,7 @@ public:
     // in / out may be the same buffers.
     void process(const float* inL, const float* inR, float* outL, float* outR, int n)
     {
+        for (auto& b : buf_) b.tend(n);
         int pos = 0;
         while (pos < n)
         {
@@ -203,7 +206,7 @@ private:
         kDc_ = 1.0f - 2.0f * 3.14159265f * 20.0f / fs_;
     }
 
-    void clearStage(int k) { std::fill(buf_[k].begin(), buf_[k].end(), 0.0f); y_[k] = 0; }
+    void clearStage(int k) { buf_[k].clear((size_t)w_); y_[k] = 0; }
 
     // ---- control rate (every <= 32 samples) -------------------------------------------------------------------------
     void control(int m)
@@ -360,7 +363,7 @@ private:
     }
 
     // ---- per sample ---------------------------------------------------------------------------------------------------
-    inline float readLine(const std::vector<float>& b, int w, float d) const
+    inline float readLine(const gc::Twin<float>& b, int w, float d) const
     {
         const int id = (int)d;
         const float fr = d - (float)id;
@@ -560,7 +563,7 @@ private:
     float panL_[kStages] = {}, panR_[kStages] = {};
     Settings s_;
     float fs_ = 48000.0f;
-    std::vector<float> buf_[kStages];
+    gc::Twin<float> buf_[kStages];      // two copies: a preset pick swaps them, it wipes nothing
     Flanger fl_[2];
     int w_ = 0;
     bool started_ = false, clearPending_ = false;
